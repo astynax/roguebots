@@ -6,3 +6,9 @@ repl-temp-*
 
 # elm-make/elm-reactor generated files
 elm.js
+
+# TypeScript build output
+public/js/
+
+# Dependencies
+node_modules/
