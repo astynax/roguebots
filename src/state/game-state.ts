@@ -10,6 +10,7 @@ export type GameState = {
   debris: Position[];
   status: GameStatus;
   turns: number;
+  safeTeleports: number;
 };
 
 export type GameOptions = {
@@ -41,7 +42,16 @@ export function createGame(options: GameOptions = {}): GameState {
     robots.push(available.splice(index, 1)[0]);
   }
 
-  return { width, height, player, robots, debris: [], status: 'playing', turns: 0 };
+  return {
+    width,
+    height,
+    player,
+    robots,
+    debris: [],
+    status: 'playing',
+    turns: 0,
+    safeTeleports: 3,
+  };
 }
 
 const step = (value: number): number => Math.sign(value);
@@ -54,6 +64,16 @@ export function movePlayer(state: GameState, direction: Position): GameState {
   };
   if (samePosition(player, state.player)) return state;
 
+  return advanceTurn(state, player);
+}
+
+export function waitPlayer(state: GameState): GameState {
+  if (state.status !== 'playing') return state;
+
+  return advanceTurn(state, state.player);
+}
+
+function advanceTurn(state: GameState, player: Position): GameState {
   const movedRobots = state.robots.map((robot) => ({
     x: robot.x + step(player.x - robot.x),
     y: robot.y + step(player.y - robot.y),
@@ -87,6 +107,37 @@ export function movePlayer(state: GameState, direction: Position): GameState {
     robots,
     debris,
     status: playerHit ? 'lost' : robots.length === 0 ? 'won' : 'playing',
+    turns: state.turns + 1,
+  };
+}
+
+const isAdjacent = (a: Position, b: Position): boolean =>
+  Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1;
+
+export function teleportPlayer(state: GameState, safe: boolean, random: () => number = Math.random): GameState {
+  if (state.status !== 'playing' || (safe && state.safeTeleports === 0)) return state;
+
+  const occupied = new Set([
+    `${state.player.x},${state.player.y}`,
+    ...state.robots.map((position) => `${position.x},${position.y}`),
+    ...state.debris.map((position) => `${position.x},${position.y}`),
+  ]);
+  const destinations: Position[] = [];
+  for (let y = 0; y < state.height; y += 1) {
+    for (let x = 0; x < state.width; x += 1) {
+      const position = { x, y };
+      if (occupied.has(`${x},${y}`)) continue;
+      if (safe && state.robots.some((robot) => isAdjacent(position, robot))) continue;
+      destinations.push(position);
+    }
+  }
+  if (destinations.length === 0) return state;
+
+  const index = Math.min(destinations.length - 1, Math.max(0, Math.floor(random() * destinations.length)));
+  return {
+    ...state,
+    player: destinations[index],
+    safeTeleports: safe ? state.safeTeleports - 1 : state.safeTeleports,
     turns: state.turns + 1,
   };
 }

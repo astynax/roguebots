@@ -1,4 +1,4 @@
-import { createGame, movePlayer, type GameState } from '../state/game-state.js';
+import { createGame, movePlayer, teleportPlayer, waitPlayer, type GameState } from '../state/game-state.js';
 
 export function gameView(): string {
   return `
@@ -12,9 +12,29 @@ export function gameView(): string {
       </header>
       <div class="game-panel">
         <div class="game-status" aria-live="polite"></div>
-        <div class="game-board" role="grid" aria-label="Roguebots game board"></div>
-        <p class="controls">Move with <kbd>WASD</kbd> or <kbd>QEZC</kbd>. Make robots collide.</p>
-        <button class="button button-secondary restart-button" type="button">Restart</button>
+        <div class="game-layout">
+          <div>
+            <div class="game-board" role="grid" aria-label="Roguebots game board"></div>
+          </div>
+          <aside class="game-sidebar" aria-label="Game controls">
+            <section class="control-panel">
+              <h2>Movement:</h2>
+              <div class="movement-keys" aria-label="Movement keys">
+                <div><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd></div>
+                <div><kbd>A</kbd><kbd>␣</kbd><kbd>D</kbd></div>
+                <div><kbd>Z</kbd><kbd>S</kbd><kbd>C</kbd></div>
+              </div>
+            </section>
+            <section class="control-panel teleport-panel">
+              <h2>Teleports:</h2>
+              <p><kbd>T</kbd> safe (<span class="safe-teleports">3</span>)</p>
+              <p><kbd>R</kbd> unsafe</p>
+            </section>
+            <section class="control-panel">
+              <button class="button button-secondary restart-button" type="button">Restart</button>
+            </section>
+          </aside>
+        </div>
       </div>
     </section>
   `;
@@ -40,9 +60,16 @@ export function mountGame(app: HTMLElement): () => void {
       c: { x: 1, y: 1 },
     };
     const direction = directions[event.key];
-    if (!direction) return;
-    event.preventDefault();
-    state = movePlayer(state, direction);
+    if (direction) {
+      event.preventDefault();
+      state = movePlayer(state, direction);
+    } else if (event.key === 't' || event.key === 'r') {
+      event.preventDefault();
+      state = teleportPlayer(state, event.key === 't');
+    } else if (event.key === ' ') {
+      event.preventDefault();
+      state = waitPlayer(state);
+    } else return;
     render();
   };
   const onRestart = (): void => { state = createGame(); render(); };
@@ -76,6 +103,8 @@ function renderGame(board: HTMLElement, status: HTMLElement, state: GameState): 
     }
   }
   status.textContent = state.status === 'playing'
-    ? `${state.robots.length} robot${state.robots.length === 1 ? '' : 's'} hunting · Turn ${state.turns}`
+    ? `${state.robots.length} robot${state.robots.length === 1 ? '' : 's'} hunting · Safe teleports ${state.safeTeleports} · Turn ${state.turns}`
     : state.status === 'won' ? 'All robots destroyed — you win!' : 'A robot caught you — game over.';
+  const safeTeleports = board.closest<HTMLElement>('.game-panel')?.querySelector<HTMLElement>('.safe-teleports');
+  if (safeTeleports) safeTeleports.textContent = String(state.safeTeleports);
 }
