@@ -28,11 +28,16 @@ h1 { margin: 0; color: #f0f7df; font-size: clamp(2rem, 8vw, 4.5rem); letter-spac
 .game-screen { background: #101718; }
 .game-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin: 0 auto 2rem; max-width: 70rem; }
 .game-header h1 { font-size: clamp(1.4rem, 4vw, 2.5rem); }
-.game-board { display: grid; min-height: min(65vh, 38rem); place-items: center; max-width: 70rem; margin: auto; border: 1px solid #41635c; background: linear-gradient(135deg, #182524, #0d1213); }
-.board-message { color: #9eb4ab; text-align: center; }
-.board-message p { margin: 1rem 0 .5rem; color: #e8f0ed; font-size: 1.1rem; }
-.board-message small { color: #708980; }
-.bot-icon { display: block; color: #78d5aa; font-size: 2rem; }
+.game-panel { max-width: 70rem; margin: auto; text-align: center; }
+.game-status { min-height: 1.5rem; margin-bottom: .75rem; color: #b7f0cc; }
+.game-board { display: grid; grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr)); grid-template-rows: repeat(var(--board-rows), minmax(0, 1fr)); width: min(92vw, 46rem); aspect-ratio: 15 / 11; margin: auto; border: 1px solid #41635c; background: #0d1213; }
+.board-cell { display: grid; place-items: center; min-width: 0; border: 1px solid #1c302d; color: #d7e8d1; font-size: clamp(.65rem, 3vw, 1.35rem); }
+.board-cell.player { color: #f0f7df; background: #32644d; }
+.board-cell.robot { color: #f1a36f; background: #392825; }
+.board-cell.debris { color: #8d9990; background: #252b2a; }
+.controls { color: #708980; font-size: .85rem; }
+kbd { padding: .15rem .35rem; border: 1px solid #41635c; color: #b4c8c0; }
+.restart-button { margin-top: .5rem; cursor: pointer; background: transparent; }
 
 @media (max-width: 520px) {
   .game-header { align-items: stretch; flex-direction: column; }

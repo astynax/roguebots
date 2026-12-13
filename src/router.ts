@@ -1,4 +1,4 @@
-import { gameView } from './views/game.js';
+import { gameView, mountGame } from './views/game.js';
 import { mainMenuView } from './views/main-menu.js';
 
 type Route = '/' | '/game';
@@ -13,9 +13,18 @@ export function renderRoute(app: HTMLElement): void {
 }
 
 export function startRouter(app: HTMLElement): () => void {
+  let cleanup: (() => void) | undefined;
   const render = (): void => renderRoute(app);
-  window.addEventListener('hashchange', render);
-  render();
+  const renderScreen = (): void => {
+    cleanup?.();
+    render();
+    cleanup = currentRoute() === '/game' ? mountGame(app) : undefined;
+  };
+  window.addEventListener('hashchange', renderScreen);
+  renderScreen();
 
-  return () => window.removeEventListener('hashchange', render);
+  return () => {
+    cleanup?.();
+    window.removeEventListener('hashchange', renderScreen);
+  };
 }
