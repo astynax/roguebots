@@ -1,5 +1,6 @@
-const app = document.querySelector<HTMLElement>('#app');
+import { startRouter } from './router.js';
 
+const app = document.querySelector<HTMLElement>('#app');
 if (app) {
-  app.textContent = 'Roguebots';
+  startRouter(app);
 }

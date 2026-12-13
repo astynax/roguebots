@@ -1,0 +1,40 @@
+:root {
+  color: #e8f0ed;
+  background: #101718;
+  font-family: "Courier New", Courier, monospace;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+a { color: inherit; text-decoration: none; }
+
+.screen {
+  min-height: 100vh;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  background: radial-gradient(circle at 50% 35%, #263b38 0, #101718 62%);
+}
+.menu-screen { display: grid; place-items: center; text-align: center; }
+.menu-card { width: min(100%, 34rem); padding: 3rem 2rem; border: 1px solid #41635c; background: #14201fdd; box-shadow: 0 1.5rem 5rem #05080799; }
+.eyebrow { margin: 0 0 .75rem; color: #78d5aa; font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; }
+h1 { margin: 0; color: #f0f7df; font-size: clamp(2rem, 8vw, 4.5rem); letter-spacing: .08em; text-transform: uppercase; }
+.tagline { margin: 1rem 0 2.5rem; color: #9eb4ab; }
+.menu-actions { display: flex; justify-content: center; }
+.button { display: inline-block; padding: .85rem 1.25rem; border: 1px solid #78d5aa; font: inherit; font-weight: bold; letter-spacing: .06em; text-transform: uppercase; transition: background .15s, color .15s; }
+.button:hover, .button:focus-visible { background: #78d5aa; color: #101718; outline: none; }
+.button-primary { background: #78d5aa; color: #101718; }
+.button-primary:hover, .button-primary:focus-visible { background: #b7f0cc; }
+.button-secondary { border-color: #52736a; color: #b4c8c0; font-size: .75rem; }
+.game-screen { background: #101718; }
+.game-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin: 0 auto 2rem; max-width: 70rem; }
+.game-header h1 { font-size: clamp(1.4rem, 4vw, 2.5rem); }
+.game-board { display: grid; min-height: min(65vh, 38rem); place-items: center; max-width: 70rem; margin: auto; border: 1px solid #41635c; background: linear-gradient(135deg, #182524, #0d1213); }
+.board-message { color: #9eb4ab; text-align: center; }
+.board-message p { margin: 1rem 0 .5rem; color: #e8f0ed; font-size: 1.1rem; }
+.board-message small { color: #708980; }
+.bot-icon { display: block; color: #78d5aa; font-size: 2rem; }
+
+@media (max-width: 520px) {
+  .game-header { align-items: stretch; flex-direction: column; }
+  .button-secondary { align-self: flex-start; }
+}
