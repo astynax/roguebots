@@ -1,4 +1,5 @@
 import { createGame, movePlayer, teleportPlayer, waitPlayer } from '../state/game-state.js';
+import { Watcher } from '../state/entities/index.js';
 export function gameView() {
     return `
     <section class="screen game-screen" aria-labelledby="game-title">
@@ -92,12 +93,15 @@ function renderGame(board, status, state) {
             const cell = document.createElement('span');
             cell.className = 'board-cell';
             cell.setAttribute('role', 'gridcell');
-            const robot = state.robots.some((position) => position.x === x && position.y === y);
+            const occupyingRobot = state.robots.find((position) => position.x === x && position.y === y);
+            const robot = occupyingRobot !== undefined;
+            const watcher = occupyingRobot instanceof Watcher;
             const debris = state.debris.some((position) => position.x === x && position.y === y);
             const player = state.player.x === x && state.player.y === y;
             cell.textContent = player ? '☺' : robot ? '◆' : debris ? '▪' : '';
             cell.classList.toggle('player', player);
             cell.classList.toggle('robot', robot);
+            cell.classList.toggle('watcher', watcher);
             cell.classList.toggle('debris', debris);
             board.append(cell);
         }

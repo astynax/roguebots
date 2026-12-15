@@ -1,11 +1,5 @@
-# elm-package generated files
-elm-stuff/
-
-# elm-repl generated files
-repl-temp-*
-
-# elm-make/elm-reactor generated files
-elm.js
+# Junie stuff
+.junie/
 
 # TypeScript build output
 public/js/

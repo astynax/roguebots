@@ -1,3 +1,6 @@
+import { Chaser, Debree, type Robot } from './entities/index.js';
+import { refreshRobotSight, resolveTurn } from './turn-engine.js';
+
 export type Position = { x: number; y: number };
 
 export type GameStatus = 'playing' | 'won' | 'lost';
@@ -6,11 +9,12 @@ export type GameState = {
   width: number;
   height: number;
   player: Position;
-  robots: Position[];
-  debris: Position[];
+  robots: Robot[];
+  debris: Debree[];
   status: GameStatus;
   turns: number;
   safeTeleports: number;
+  sightDistance?: number;
 };
 
 export type GameOptions = {
@@ -18,6 +22,7 @@ export type GameOptions = {
   height?: number;
   robotCount?: number;
   random?: () => number;
+  sightDistance?: number;
 };
 
 const samePosition = (a: Position, b: Position): boolean => a.x === b.x && a.y === b.y;
@@ -35,22 +40,25 @@ export function createGame(options: GameOptions = {}): GameState {
     }
   }
 
-  const robots: Position[] = [];
+  const robots: Robot[] = [];
   const count = Math.min(options.robotCount ?? 8, available.length);
   for (let i = 0; i < count; i += 1) {
     const index = Math.min(available.length - 1, Math.max(0, Math.floor(random() * available.length)));
-    robots.push(available.splice(index, 1)[0]);
+    robots.push(new Chaser(available.splice(index, 1)[0]));
   }
+
+  const visibleRobots = refreshRobotSight(player, robots, { sightDistance: options.sightDistance });
 
   return {
     width,
     height,
     player,
-    robots,
+    robots: visibleRobots,
     debris: [],
     status: 'playing',
     turns: 0,
     safeTeleports: 3,
+    sightDistance: options.sightDistance,
   };
 }
 
@@ -74,39 +82,14 @@ export function waitPlayer(state: GameState): GameState {
 }
 
 function advanceTurn(state: GameState, player: Position): GameState {
-  const movedRobots = state.robots.map((robot) => ({
-    x: robot.x + step(player.x - robot.x),
-    y: robot.y + step(player.y - robot.y),
-  }));
-  const playerHit = movedRobots.some((robot) => samePosition(robot, player));
-  const debrisKeys = new Set(state.debris.map((position) => `${position.x},${position.y}`));
-  const collisionCounts = new Map<string, number>();
-  movedRobots.forEach((robot) => {
-    const key = `${robot.x},${robot.y}`;
-    collisionCounts.set(key, (collisionCounts.get(key) ?? 0) + 1);
-  });
-  const newDebris = movedRobots.filter((robot) => {
-    const key = `${robot.x},${robot.y}`;
-    return debrisKeys.has(key) || (collisionCounts.get(key) ?? 0) > 1;
-  });
-  const occupied = new Set<string>();
-  const robots = movedRobots.filter((robot) => {
-    const key = `${robot.x},${robot.y}`;
-    if (debrisKeys.has(key) || occupied.has(key)) return false;
-    occupied.add(key);
-    return collisionCounts.get(key) === 1;
-  });
-  const debris = [...state.debris];
-  newDebris.forEach((position) => {
-    if (!debris.some((existing) => samePosition(existing, position))) debris.push(position);
-  });
+  const turn = resolveTurn(player, state.robots, state.debris, { sightDistance: state.sightDistance });
 
   return {
     ...state,
     player,
-    robots,
-    debris,
-    status: playerHit ? 'lost' : robots.length === 0 ? 'won' : 'playing',
+    robots: turn.robots,
+    debris: turn.debris,
+    status: turn.playerHit ? 'lost' : turn.robots.length === 0 ? 'won' : 'playing',
     turns: state.turns + 1,
   };
 }
@@ -119,8 +102,8 @@ export function teleportPlayer(state: GameState, safe: boolean, random: () => nu
 
   const occupied = new Set([
     `${state.player.x},${state.player.y}`,
-    ...state.robots.map((position) => `${position.x},${position.y}`),
-    ...state.debris.map((position) => `${position.x},${position.y}`),
+    ...state.robots.map((robot) => `${robot.x},${robot.y}`),
+    ...state.debris.map((debris) => `${debris.x},${debris.y}`),
   ]);
   const destinations: Position[] = [];
   for (let y = 0; y < state.height; y += 1) {
@@ -134,9 +117,11 @@ export function teleportPlayer(state: GameState, safe: boolean, random: () => nu
   if (destinations.length === 0) return state;
 
   const index = Math.min(destinations.length - 1, Math.max(0, Math.floor(random() * destinations.length)));
+  const player = destinations[index];
   return {
     ...state,
-    player: destinations[index],
+    player,
+    robots: refreshRobotSight(player, state.robots, { sightDistance: state.sightDistance }),
     safeTeleports: safe ? state.safeTeleports - 1 : state.safeTeleports,
     turns: state.turns + 1,
   };

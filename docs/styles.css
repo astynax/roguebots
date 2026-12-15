@@ -36,6 +36,7 @@ h1 { margin: 0; color: #f0f7df; font-size: clamp(2rem, 8vw, 4.5rem); letter-spac
 .board-cell { display: grid; place-items: center; min-width: 0; border: 1px solid #1c302d; color: #d7e8d1; font-size: clamp(.65rem, 3vw, 1.35rem); }
 .board-cell.player { color: #f0f7df; background: #32644d; }
 .board-cell.robot { color: #f1a36f; background: #392825; }
+.board-cell.watcher { color: #a4aaa7; background: #343a39; }
 .board-cell.debris { color: #8d9990; background: #252b2a; }
 .game-sidebar { display: grid; flex: 0 0 12rem; gap: 1.5rem; color: #b4c8c0; }
 .control-panel h2 { margin: 0 0 .75rem; color: #78d5aa; font-size: .85rem; font-weight: normal; }
