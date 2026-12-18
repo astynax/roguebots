@@ -1,4 +1,4 @@
-import { Chaser, Debree, type Robot } from './entities/index.js';
+import { Chaser, Debree, Diagobot, type Robot } from './entities/index.js';
 import { refreshRobotSight, resolveTurn } from './turn-engine.js';
 
 export type Position = { x: number; y: number };
@@ -43,11 +43,17 @@ export function createGame(options: GameOptions = {}): GameState {
   const robots: Robot[] = [];
   const count = Math.min(options.robotCount ?? 8, available.length);
   for (let i = 0; i < count; i += 1) {
+    const robot = random() < 0.5 ? Chaser : Diagobot;
     const index = Math.min(available.length - 1, Math.max(0, Math.floor(random() * available.length)));
-    robots.push(new Chaser(available.splice(index, 1)[0]));
+    robots.push(new robot(available.splice(index, 1)[0]));
   }
 
-  const visibleRobots = refreshRobotSight(player, robots, { sightDistance: options.sightDistance });
+  const visibleRobots = refreshRobotSight(player, robots, {
+    sightDistance: options.sightDistance,
+    width,
+    height,
+    random,
+  });
 
   return {
     width,
@@ -82,7 +88,11 @@ export function waitPlayer(state: GameState): GameState {
 }
 
 function advanceTurn(state: GameState, player: Position): GameState {
-  const turn = resolveTurn(player, state.robots, state.debris, { sightDistance: state.sightDistance });
+  const turn = resolveTurn(player, state.robots, state.debris, {
+    sightDistance: state.sightDistance,
+    width: state.width,
+    height: state.height,
+  });
 
   return {
     ...state,

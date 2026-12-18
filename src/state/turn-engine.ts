@@ -40,7 +40,7 @@ export function resolveTurn(
   const debris = currentDebris.map(asDebree);
   const movedRobots = robots.map((robot) => {
     const sight = robot.canSee(player, context);
-    return sight.visible && sight.robot instanceof Chaser
+    return sight.visible
       ? sight.robot.move(player, context)
       : sight.robot;
   });

@@ -1,1 +1,1 @@
-export { Chaser, Debree, Robot, Watcher } from './robot.js';
+export { Chaser, Debree, Diagobot, Robot, Watcher, } from './robot.js';

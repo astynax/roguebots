@@ -1,5 +1,5 @@
 import { createGame, movePlayer, teleportPlayer, waitPlayer } from '../state/game-state.js';
-import { Watcher } from '../state/entities/index.js';
+import { Chaser, Watcher } from '../state/entities/index.js';
 export function gameView() {
     return `
     <section class="screen game-screen" aria-labelledby="game-title">
@@ -84,6 +84,10 @@ export function mountGame(app) {
         restart.removeEventListener('click', onRestart);
     };
 }
+export function robotCharacter(robot) {
+    const concreteRobot = robot instanceof Watcher ? robot.robot : robot;
+    return concreteRobot instanceof Chaser ? '@' : '◆';
+}
 function renderGame(board, status, state) {
     board.replaceChildren();
     board.style.setProperty('--board-columns', String(state.width));
@@ -98,7 +102,7 @@ function renderGame(board, status, state) {
             const watcher = occupyingRobot instanceof Watcher;
             const debris = state.debris.some((position) => position.x === x && position.y === y);
             const player = state.player.x === x && state.player.y === y;
-            cell.textContent = player ? '☺' : robot ? '◆' : debris ? '▪' : '';
+            cell.textContent = player ? '☺' : robot ? robotCharacter(occupyingRobot) : debris ? '▪' : '';
             cell.classList.toggle('player', player);
             cell.classList.toggle('robot', robot);
             cell.classList.toggle('watcher', watcher);

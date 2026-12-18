@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Chaser, Debree, Robot, Watcher } from '../public/js/state/entities/index.js';
+import { Chaser, Debree, Diagobot, Robot, Watcher } from '../public/js/state/entities/index.js';
 import { createGame, movePlayer, teleportPlayer, waitPlayer } from '../public/js/state/game-state.js';
 import { resolveTurn } from '../public/js/state/turn-engine.js';
+import { robotCharacter } from '../public/js/views/game.js';
 
 class HiddenRobot extends Robot {
   canSee() {
@@ -49,33 +50,74 @@ test('chaser becomes a watcher when either coordinate is six steps away', () => 
 
   assert.equal(sight.visible, false);
   assert.ok(sight.robot instanceof Watcher);
+  assert.equal(sight.robot.robot, chaser);
   assert.notStrictEqual(sight.robot, chaser);
   assert.deepEqual({ x: chaser.x, y: chaser.y }, { x: 1, y: 4 });
 });
 
-test('watcher wakes into a chaser only when it sees the player', () => {
-  const watcher = new Watcher({ x: 1, y: 4 });
+test('diagobot sees ten steps away but becomes a watcher containing itself beyond that', () => {
+  const diagobot = new Diagobot({ x: 1, y: 1 });
+
+  assert.equal(diagobot.canSee({ x: 11, y: 11 }).visible, true);
+  const sight = diagobot.canSee({ x: 12, y: 1 });
+  assert.ok(sight.robot instanceof Watcher);
+  assert.equal(sight.robot.robot, diagobot);
+});
+
+test('diagobot moves diagonally toward the player and randomly chooses an axis-aligned tie', () => {
+  const deterministic = new Diagobot({ x: 1, y: 1 }).move({ x: 5, y: 5 });
+  const firstChoice = new Diagobot({ x: 1, y: 1 }).move({ x: 1, y: 5 }, { random: () => 0 });
+  const secondChoice = new Diagobot({ x: 1, y: 1 }).move({ x: 1, y: 5 }, { random: () => 0.999 });
+
+  assert.deepEqual({ x: deterministic.x, y: deterministic.y }, { x: 2, y: 2 });
+  assert.deepEqual({ x: firstChoice.x, y: firstChoice.y }, { x: 0, y: 2 });
+  assert.deepEqual({ x: secondChoice.x, y: secondChoice.y }, { x: 2, y: 2 });
+});
+
+test('robot characters use the concrete robot inside a watcher', () => {
+  const chaser = new Chaser({ x: 1, y: 1 });
+  const diagobot = new Diagobot({ x: 2, y: 2 });
+
+  assert.equal(robotCharacter(chaser), '@');
+  assert.equal(robotCharacter(new Watcher(chaser)), '@');
+  assert.equal(robotCharacter(diagobot), '◆');
+  assert.equal(robotCharacter(new Watcher(diagobot)), '◆');
+});
+
+test('diagobot rejects diagonal choices outside the board', () => {
+  const moved = new Diagobot({ x: 0, y: 1 }).move(
+    { x: 0, y: 5 },
+    { width: 3, height: 6, random: () => 0 },
+  );
+
+  assert.deepEqual({ x: moved.x, y: moved.y }, { x: 1, y: 2 });
+});
+
+test('watcher wakes into its contained robot only when it sees the player', () => {
+  const chaser = new Chaser({ x: 1, y: 4 });
+  const watcher = new Watcher(chaser);
   const visible = watcher.canSee({ x: 6, y: 9 });
   const hidden = watcher.canSee({ x: 7, y: 4 });
 
   assert.equal(visible.visible, true);
-  assert.ok(visible.robot instanceof Chaser);
-  assert.notStrictEqual(visible.robot, watcher);
+  assert.equal(visible.robot, chaser);
   assert.equal(hidden.visible, false);
   assert.equal(hidden.robot, watcher);
 });
 
 test('turn resolution persists sight transitions and moves a waking watcher immediately', () => {
-  const watcher = new Watcher({ x: 10, y: 10 });
+  const chaser = new Chaser({ x: 10, y: 10 });
+  const watcher = new Watcher(chaser);
   const result = resolveTurn({ x: 14, y: 14 }, [watcher], [], {});
 
   assert.ok(result.robots[0] instanceof Chaser);
+  assert.notEqual(result.robots[0], chaser);
   assert.deepEqual({ x: result.robots[0].x, y: result.robots[0].y }, { x: 11, y: 11 });
   assert.deepEqual({ x: watcher.x, y: watcher.y }, { x: 10, y: 10 });
 });
 
 test('turn resolution keeps a hidden watcher stationary', () => {
-  const watcher = new Watcher({ x: 1, y: 1 });
+  const watcher = new Watcher(new Chaser({ x: 1, y: 1 }));
   const result = resolveTurn({ x: 7, y: 1 }, [watcher], [], {});
 
   assert.equal(result.robots[0], watcher);
@@ -102,18 +144,30 @@ test('creates a board twice the original size', () => {
 });
 
 test('checks robot sight when the game starts', () => {
-  const state = createGame({ width: 20, height: 20, robotCount: 1, random: () => 0 });
+  const randomValues = [0, 0];
+  const state = createGame({ width: 20, height: 20, robotCount: 1, random: () => randomValues.shift() ?? 0 });
 
   assert.ok(state.robots[0] instanceof Watcher);
+  assert.ok(state.robots[0].robot instanceof Chaser);
+});
+
+test('creates a controlled mixture of chasers and diagobots', () => {
+  const randomValues = [0, 0, 0.999, 0.999];
+  const state = createGame({ robotCount: 2, random: () => randomValues.shift() ?? 0 });
+
+  assert.equal(state.robots.length, 2);
+  assert.ok(state.robots.some((robot) => robot instanceof Watcher && robot.robot instanceof Chaser));
+  assert.ok(state.robots.some((robot) => robot instanceof Watcher && robot.robot instanceof Diagobot));
 });
 
 test('checks robot sight after teleporting and wakes a watcher', () => {
-  const watcher = new Watcher({ x: 0, y: 0 });
+  const watcher = new Watcher(new Chaser({ x: 0, y: 0 }));
   const state = createGame({ width: 3, height: 3, robotCount: 0 });
   const next = teleportPlayer({ ...state, player: { x: 0, y: 1 }, robots: [watcher] }, false, () => 0);
 
   assert.deepEqual(next.player, { x: 1, y: 0 });
   assert.ok(next.robots[0] instanceof Chaser);
+  assert.deepEqual({ x: next.robots[0].x, y: next.robots[0].y }, { x: 0, y: 0 });
   assert.equal(next.turns, state.turns + 1);
   assert.equal(next.safeTeleports, state.safeTeleports);
 });
